@@ -1,5 +1,7 @@
+
 require("dotenv").config();
 const express = require("express");
+const path = require("path");
 
 const app = express();
 app.use(express.json());
@@ -7,6 +9,10 @@ app.use(express.static("public"));
 
 const PORT = process.env.PORT || 3000;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "change-this-token";
+
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(__dirname, "index_with_ai_assistant.html"));
+});
 
 app.get("/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
@@ -20,9 +26,6 @@ app.get("/webhook", (req, res) => {
 });
 
 app.post("/webhook", (req, res) => {
-  // Facebook sends Page webhook events here.
-  // The next step is to verify the event, identify the comment,
-  // and use Meta's approved API to send a permitted Messenger reply.
   console.log("Webhook event received:", JSON.stringify(req.body, null, 2));
   res.sendStatus(200);
 });
