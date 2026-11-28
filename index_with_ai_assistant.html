@@ -1,6 +1,8 @@
 
-function saveChatHistory(){
+function saveChatHistory() {
   const messages = document.getElementById('chatMessages');
+  if (!messages) return;
+
   const history = [];
 
   messages.querySelectorAll('[data-chat-role]').forEach(item => {
@@ -16,7 +18,7 @@ function saveChatHistory(){
   );
 }
 
-function addChatBubble(role, text){
+function addChatBubble(role, text) {
   const messages = document.getElementById('chatMessages');
   const bubble = document.createElement('div');
 
@@ -29,38 +31,44 @@ function addChatBubble(role, text){
 
   messages.appendChild(bubble);
   messages.scrollTop = messages.scrollHeight;
+
   return bubble;
 }
 
-function loadChatHistory(){
+function loadChatHistory() {
   try {
     const history = JSON.parse(
       localStorage.getItem('cloneai_chat_history') || '[]'
     );
 
     history.forEach(item => {
-      if(item.role === 'user' || item.role === 'assistant'){
+      if (item.role === 'user' || item.role === 'assistant') {
         addChatBubble(item.role, item.text);
       }
     });
-  } catch(error) {
+  } catch (error) {
     console.log('Chat history could not load.');
   }
 }
 
-window.addEventListener('DOMContentLoaded', loadChatHistory);
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', loadChatHistory);
+} else {
+  loadChatHistory();
+}
 
-async function sendChat(event){
+async function sendChat(event) {
   event.preventDefault();
 
   const input = document.getElementById('chatInput');
   const button = document.getElementById('sendButton');
   const message = input.value.trim();
 
-  if(!message) return;
+  if (!message) return;
 
   addChatBubble('user', message);
   saveChatHistory();
+
   input.value = '';
   button.disabled = true;
 
@@ -72,19 +80,24 @@ async function sendChat(event){
   try {
     const response = await fetch('/api/chat', {
       method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({message})
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ message })
     });
 
     const data = await response.json();
 
-    if(!response.ok){
+    if (!response.ok) {
       throw new Error(data.error || 'AI error');
     }
 
     waiting.textContent = data.reply || 'No reply received.';
-  } catch(error) {
-    waiting.textContent = 'AI connection unavailable. Try again later.';
+
+  } catch (error) {
+    waiting.textContent =
+      'AI connection unavailable. Try again later.';
+
   } finally {
     saveChatHistory();
     button.disabled = false;
