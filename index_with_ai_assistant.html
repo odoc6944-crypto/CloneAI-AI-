@@ -1,106 +1,194 @@
 
-function saveChatHistory() {
-  const messages = document.getElementById('chatMessages');
-  if (!messages) return;
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloneAI - AI Assistant</title>
 
-  const history = [];
-
-  messages.querySelectorAll('[data-chat-role]').forEach(item => {
-    history.push({
-      role: item.dataset.chatRole,
-      text: item.textContent
-    });
-  });
-
-  localStorage.setItem(
-    'cloneai_chat_history',
-    JSON.stringify(history)
-  );
+<style>
+* {
+  box-sizing: border-box;
 }
 
-function addChatBubble(role, text) {
-  const messages = document.getElementById('chatMessages');
-  const bubble = document.createElement('div');
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: white;
+}
 
-  bubble.dataset.chatRole = role;
+.app {
+  max-width: 750px;
+  height: 100vh;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  background: #172235;
+}
+
+header {
+  padding: 20px;
+  background: #111c2d;
+  border-bottom: 1px solid #344258;
+}
+
+header h2 {
+  margin: 0;
+  color: #35d6a2;
+}
+
+header p {
+  color: #aab7c9;
+  font-size: 13px;
+}
+
+#chatMessages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px;
+}
+
+.message {
+  padding: 14px;
+  margin: 12px 0;
+  border-radius: 12px;
+  max-width: 90%;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #087e68;
+  margin-left: auto;
+}
+
+.assistant {
+  background: #293951;
+  margin-right: auto;
+}
+
+.input-area {
+  display: flex;
+  padding: 12px;
+  gap: 8px;
+  background: #111c2d;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #44536b;
+  background: #202e42;
+  color: white;
+  outline: none;
+}
+
+button {
+  padding: 12px 20px;
+  border: none;
+  border-radius: 10px;
+  background: #19b98b;
+  color: #071b16;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: .5;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<header>
+<h2>CloneAI</h2>
+<p>AI Assistant · Prototype v0.1</p>
+</header>
+
+<div id="chatMessages">
+<div class="message assistant">
+Hello! I'm your AI assistant. Ask me anything, or ask me to help write a video script.
+</div>
+</div>
+
+<div class="input-area">
+<input id="userInput" type="text"
+placeholder="Message CloneAI...">
+<button id="sendButton">Send</button>
+</div>
+
+</div>
+
+<script>
+const messages = document.getElementById("chatMessages");
+const input = document.getElementById("userInput");
+const button = document.getElementById("sendButton");
+
+function addMessage(role, text) {
+  const bubble = document.createElement("div");
+  bubble.className = "message " + role;
   bubble.textContent = text;
-
-  bubble.style.cssText = role === 'user'
-    ? 'align-self:flex-end;max-width:88%;padding:11px 13px;border-radius:14px;background:#4f8cff;color:white;white-space:pre-wrap'
-    : 'align-self:flex-start;max-width:88%;padding:11px 13px;border-radius:14px;background:#252b47;color:white;white-space:pre-wrap';
-
   messages.appendChild(bubble);
   messages.scrollTop = messages.scrollHeight;
-
-  return bubble;
 }
 
-function loadChatHistory() {
-  try {
-    const history = JSON.parse(
-      localStorage.getItem('cloneai_chat_history') || '[]'
-    );
+async function sendMessage() {
+  const text = input.value.trim();
 
-    history.forEach(item => {
-      if (item.role === 'user' || item.role === 'assistant') {
-        addChatBubble(item.role, item.text);
-      }
-    });
-  } catch (error) {
-    console.log('Chat history could not load.');
-  }
-}
+  if (!text || button.disabled) return;
 
-if (document.readyState === 'loading') {
-  window.addEventListener('DOMContentLoaded', loadChatHistory);
-} else {
-  loadChatHistory();
-}
-
-async function sendChat(event) {
-  event.preventDefault();
-
-  const input = document.getElementById('chatInput');
-  const button = document.getElementById('sendButton');
-  const message = input.value.trim();
-
-  if (!message) return;
-
-  addChatBubble('user', message);
-  saveChatHistory();
-
-  input.value = '';
+  addMessage("user", text);
+  input.value = "";
   button.disabled = true;
 
-  const waiting = addChatBubble(
-    'assistant',
-    'Connecting to AI...'
-  );
+  const loading = document.createElement("div");
+  loading.className = "message assistant";
+  loading.textContent = "Thinking...";
+  messages.appendChild(loading);
 
   try {
-    const response = await fetch('/api/chat', {
-      method: 'POST',
+    const response = await fetch("/api/chat", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json'
+        "Content-Type": "application/json"
       },
-      body: JSON.stringify({ message })
+      body: JSON.stringify({
+        message: text
+      })
     });
+
+    if (!response.ok) {
+      throw new Error("AI service error");
+    }
 
     const data = await response.json();
 
-    if (!response.ok) {
-      throw new Error(data.error || 'AI error');
-    }
-
-    waiting.textContent = data.reply || 'No reply received.';
+    loading.textContent =
+      data.reply || data.message || "No response received.";
 
   } catch (error) {
-    waiting.textContent =
-      'AI connection unavailable. Try again later.';
-
-  } finally {
-    saveChatHistory();
-    button.disabled = false;
-    input.focus();
+    loading.textContent =
+      "I could not reach the AI service. Please check your connection and try again.";
   }
+
+  button.disabled = false;
+  messages.scrollTop = messages.scrollHeight;
 }
+
+button.addEventListener("click", sendMessage);
+
+input.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    sendMessage();
+  }
+});
+</script>
+
+</body>
+</html>
