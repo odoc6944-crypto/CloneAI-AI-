@@ -1,129 +1,93 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CloneAI WhatsApp — Prototype</title>
-<style>
-:root{--bg:#0d1020;--panel:#171b31;--panel2:#202641;--purple:#8b5cf6;--blue:#4f8cff;--text:#f7f7ff;--muted:#aab1ca;--green:#25d366}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#29205b 0,transparent 35%),var(--bg);color:var(--text);font:15px system-ui,Arial,sans-serif}
-header{padding:18px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff15;position:sticky;top:0;background:#0d1020eF;backdrop-filter:blur(12px);z-index:2}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--blue));display:grid;place-items:center;font-weight:900}
-.pill{font-size:11px;color:#c8b8ff;border:1px solid #8061e8;padding:4px 8px;border-radius:20px}
-main{max-width:980px;margin:auto;padding:22px 16px 100px}.hero{padding:24px;border:1px solid #ffffff18;border-radius:22px;background:linear-gradient(130deg,#332264,#172b50 80%);overflow:hidden}
-h1{font-size:30px;line-height:1.1;margin:0 0 10px}.sub{color:#d0d3e6;line-height:1.5;margin:0 0 18px}.actions{display:flex;gap:10px;flex-wrap:wrap}
-button{border:0;border-radius:12px;padding:12px 16px;font-weight:700;color:white;background:linear-gradient(110deg,var(--purple),var(--blue));cursor:pointer}
-button.secondary{background:#ffffff14;border:1px solid #ffffff25}button:disabled{opacity:.45;cursor:not-allowed}
-h2{font-size:19px;margin:26px 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.card{background:var(--panel);border:1px solid #ffffff14;border-radius:18px;padding:16px;min-height:125px}
-.card .emoji{font-size:25px}.card h3{margin:9px 0 5px;font-size:16px}.card p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
-.section{display:none}.section.active{display:block}
-.field{display:block;margin:14px 0;color:var(--muted);font-size:13px}.field input,.field textarea,.field select{display:block;width:100%;margin-top:7px;padding:13px;border-radius:11px;border:1px solid #ffffff22;background:#11162a;color:white;font:inherit}
-.note{padding:12px;border-radius:12px;background:#ffffff0c;border:1px solid #ffffff17;color:#c5cbe0;font-size:13px;line-height:1.45;margin-top:14px}
-.avatar{width:110px;height:110px;border-radius:28px;background:linear-gradient(135deg,#8b5cf6,#4f8cff);display:grid;place-items:center;font-size:50px;margin:8px auto 14px}
-.callbox{border-radius:22px;background:linear-gradient(145deg,#25234b,#172b4a);padding:24px;text-align:center;margin-top:16px}
-.callcontrols{display:flex;justify-content:center;gap:12px;margin-top:18px}.callcontrols button{border-radius:50%;width:52px;height:52px;padding:0;font-size:20px}.end{background:#e3485b}
-nav{position:fixed;bottom:0;left:0;right:0;background:#111529f5;border-top:1px solid #ffffff18;display:flex;justify-content:space-around;padding:9px 4px calc(9px + env(safe-area-inset-bottom));z-index:3}
-nav button{background:transparent;color:var(--muted);padding:8px 5px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:58px}nav button.active{color:white;background:#ffffff12}nav span{font-size:19px}
-small{color:var(--muted)}.status{color:#b7f5ce;font-size:12px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.hero{padding:34px}h1{font-size:38px}}
-</style>
-</head>
-<body>
-<header><div class="brand"><div class="logo">C</div>CloneAI <span class="pill">WHATSAPP CONCEPT</span></div><small>Prototype v0.1</small></header>
-<main>
-<section id="home" class="section active">
- <div class="hero"><h1>Your AI twin.<br>Ready to speak.</h1><p class="sub">Create a consent-based digital avatar, make talking videos and explore live AI conversations. This is an early interactive prototype.</p><div class="actions"><button onclick="show('create')">＋ Create my avatar</button><button class="secondary" onclick="show('studio')">Open video studio</button></div></div>
- <h2>Workspace</h2><div class="grid">
-   <div class="card" onclick="show('assistant')"><div class="emoji">🤖</div><h3>AI Assistant</h3><p>Chat with your personal AI helper, ask questions and get ideas.</p></div>
-  <div class="card" onclick="show('create')"><div class="emoji">🧑‍💻</div><h3>AI Avatar</h3><p>Create a digital version of yourself with permission.</p></div>
-  <div class="card" onclick="show('studio')"><div class="emoji">🎬</div><h3>Video Studio</h3><p>Prepare a script for a talking-avatar video.</p></div>
-  <div class="card" onclick="show('call')"><div class="emoji">📹</div><h3>Live Conversation</h3><p>Preview the future in-app AI call experience.</p></div>
-  <div class="card" onclick="show('settings')"><div class="emoji">⚙️</div><h3>Settings</h3><p>Account, privacy and consent information.</p></div>
- </div>
- <div class="note">Prototype notice: no real face/voice cloning, recording, WhatsApp connection, or live calls are active yet. Those require secure backend services, user consent, and platform/API integration.</div>
-</section>
-<section id="create" class="section"><h1>Create your AI avatar</h1><p class="sub">This first screen collects the setup details for your own avatar.</p>
- <label class="field">Avatar name<input id="avatarName" placeholder="e.g. My Digital Twin"></label>
- <label class="field">Upload a clear face photo<input id="photo" type="file" accept="image/*"></label>
- <label class="field">Upload a short video of yourself (optional for prototype)<input id="video" type="file" accept="video/*"></label>
- <label class="field"><input id="consent" type="checkbox" style="display:inline;width:auto"> I confirm this is my face, or I have the person's explicit permission.</label>
- <button onclick="saveAvatar()">Save avatar setup</button><div id="avatarMsg" class="note">Your files stay in this browser prototype; they are not uploaded to a server.</div>
-</section>
-<section id="studio" class="section"><h1>AI Video Studio</h1><p class="sub">Draft a talking-avatar video script.</p>
- <label class="field">Video title<input id="videoTitle" placeholder="My introduction"></label>
- <label class="field">What should your avatar say?<textarea id="script" rows="5" placeholder="Hello! Welcome to my page..."></textarea></label>
- <label class="field">Language<select id="language"><option>English</option><option>Pidgin English</option><option>Igbo</option><option>Yoruba</option><option>Hausa</option></select></label>
- <button onclick="makeDraft()">Create video draft</button><div id="draftMsg" class="note">This creates a local script draft only. Rendering will be added when an AI video provider is connected.</div>
-</section>
-<section id="call" class="section"><h1>Live AI conversation</h1><p class="sub">Preview of the in-app call experience.</p>
- <div class="callbox"><div class="avatar">🤖</div><h2 style="margin:0">Your AI avatar</h2><p class="status">● Demo mode — not connected</p><p class="sub">A real-time avatar call needs a streaming avatar service and a WebRTC calling backend.</p><div class="callcontrols"><button class="secondary" onclick="alert('Microphone access will be added in the live-call build.')">🎙️</button><button class="end" onclick="alert('No active call in this prototype.')">☎</button><button class="secondary" onclick="alert('Camera access will be added in the live-call build.')">📷</button></div></div>
- <div class="note">WhatsApp note: this prototype cannot place calls through WhatsApp. We'll investigate supported sharing/business integrations separately; WhatsApp personal video calls cannot simply be taken over by a third-party avatar app.</div>
-</section>
-<section id="assistant" class="section">
-  <h1>AI Assistant</h1>
-  <p class="sub">Ask questions, get ideas, and get help using CloneAI WhatsApp.</p>
-  <div class="card" style="padding:0;overflow:hidden">
-    <div id="chatMessages" style="height:min(52vh,470px);min-height:260px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px">
-      <div style="align-self:flex-start;max-width:88%;padding:11px 13px;border-radius:14px 14px 14px 4px;background:#252b47;color:#f7f7ff">Hello! I'm your AI assistant. Ask me anything, or ask me to help write a video script.</div>
-    </div>
-    <form id="chatForm" style="display:flex;gap:8px;padding:12px;border-top:1px solid #ffffff18" onsubmit="sendChat(event)">
-      <input id="chatInput" aria-label="Message" placeholder="Type your message..." autocomplete="off" style="min-width:0;flex:1;padding:13px;border-radius:11px;border:1px solid #ffffff22;background:#11162a;color:white;font:inherit">
-      <button id="sendButton" type="submit" style="padding:12px 14px">Send</button>
-    </form>
-  </div>
-  <div id="chatStatus" class="note">Chat screen added. To receive real AI answers, the app still needs a secure server connection to an AI provider. Never put a private API key in this HTML file.</div>
-</section>
-<section id="settings" class="section"><h1>Settings & privacy</h1><div class="card"><h3>Account</h3><p>Sign-in and account management will be connected in a later build.</p></div><div class="card" style="margin-top:12px"><h3>Face and voice consent</h3><p>Only upload your own likeness or material you are explicitly authorized to use. Users must be able to delete their avatar and source recordings.</p></div><div class="card" style="margin-top:12px"><h3>App status</h3><p>Early prototype. Not ready for Play Store submission.</p></div></section>
-</main>
-<nav>
-<button class="active" data-page="home" onclick="show('home')"><span>⌂</span>Home</button>
-<button data-page="create" onclick="show('create')"><span>🙂</span>Avatar</button>
-<button data-page="studio" onclick="show('studio')"><span>🎬</span>Studio</button>
- <button data-page="assistant" onclick="show('assistant')"><span>🤖</span>AI</button>
-<button data-page="call" onclick="show('call')"><span>📹</span>Call</button>
-<button data-page="settings" onclick="show('settings')"><span>⚙</span>Settings</button>
-</nav>
-<script>
-function show(id){document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===id));window.scrollTo(0,0)}
-function saveAvatar(){const name=document.getElementById('avatarName').value.trim();const consent=document.getElementById('consent').checked;const photo=document.getElementById('photo').files[0];const msg=document.getElementById('avatarMsg');if(!name){msg.textContent='Please enter an avatar name.';return}if(!consent){msg.textContent='Please confirm you have permission to use this face.';return}if(!photo){msg.textContent='Please choose a face photo to complete the local setup.';return}msg.textContent='Avatar setup saved locally for "'+name+'". Real AI cloning is not connected yet.'}
-async function sendChat(event){
-  event.preventDefault();
-  const input=document.getElementById('chatInput');
-  const messages=document.getElementById('chatMessages');
-  const status=document.getElementById('chatStatus');
-  const button=document.getElementById('sendButton');
-  const message=input.value.trim();
-  if(!message)return;
-  const userBubble=document.createElement('div');
-  userBubble.textContent=message;
-  userBubble.style.cssText='align-self:flex-end;max-width:88%;padding:11px 13px;border-radius:14px 14px 4px 14px;background:linear-gradient(110deg,#6d49d8,#356fd0);color:white;white-space:pre-wrap;overflow-wrap:anywhere';
-  messages.appendChild(userBubble);
-  input.value='';
-  messages.scrollTop=messages.scrollHeight;
-  button.disabled=true;
-  const waiting=document.createElement('div');
-  waiting.textContent='Connecting to the AI assistant...';
-  waiting.style.cssText='align-self:flex-start;max-width:88%;padding:11px 13px;border-radius:14px 14px 14px 4px;background:#252b47;color:#d0d3e6';
-  messages.appendChild(waiting);
-  messages.scrollTop=messages.scrollHeight;
-  try{
-    const response=await fetch('/api/chat',{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({message})
+
+function saveChatHistory(){
+  const messages = document.getElementById('chatMessages');
+  const history = [];
+
+  messages.querySelectorAll('[data-chat-role]').forEach(item => {
+    history.push({
+      role: item.dataset.chatRole,
+      text: item.textContent
     });
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||'The AI service is not connected yet.');
-    waiting.textContent=data.reply||'The AI did not return a message.';
-  }catch(error){
-    waiting.textContent='I could not reach the AI service. The chat screen is ready, but the secure AI backend still needs to be connected. Please try again after setup.';
-    status.textContent='AI connection not active yet. A backend endpoint at /api/chat is required before the assistant can answer.';
-  }finally{
-    button.disabled=false;
-    input.focus();
-    messages.scrollTop=messages.scrollHeight;
+  });
+
+  localStorage.setItem(
+    'cloneai_chat_history',
+    JSON.stringify(history)
+  );
+}
+
+function addChatBubble(role, text){
+  const messages = document.getElementById('chatMessages');
+  const bubble = document.createElement('div');
+
+  bubble.dataset.chatRole = role;
+  bubble.textContent = text;
+
+  bubble.style.cssText = role === 'user'
+    ? 'align-self:flex-end;max-width:88%;padding:11px 13px;border-radius:14px;background:#4f8cff;color:white;white-space:pre-wrap'
+    : 'align-self:flex-start;max-width:88%;padding:11px 13px;border-radius:14px;background:#252b47;color:white;white-space:pre-wrap';
+
+  messages.appendChild(bubble);
+  messages.scrollTop = messages.scrollHeight;
+  return bubble;
+}
+
+function loadChatHistory(){
+  try {
+    const history = JSON.parse(
+      localStorage.getItem('cloneai_chat_history') || '[]'
+    );
+
+    history.forEach(item => {
+      if(item.role === 'user' || item.role === 'assistant'){
+        addChatBubble(item.role, item.text);
+      }
+    });
+  } catch(error) {
+    console.log('Chat history could not load.');
   }
 }
-function makeDraft(){const title=document.getElementById('videoTitle').value.trim()||'Untitled video';const script=document.getElementById('script').value.trim();document.getElementById('draftMsg').textContent=script?'Draft created: '+title+'. Script length: '+script.length+' characters. Video rendering is not connected yet.':'Please add a script first.'}
-</script>
-</body></html>
+
+window.addEventListener('DOMContentLoaded', loadChatHistory);
+
+async function sendChat(event){
+  event.preventDefault();
+
+  const input = document.getElementById('chatInput');
+  const button = document.getElementById('sendButton');
+  const message = input.value.trim();
+
+  if(!message) return;
+
+  addChatBubble('user', message);
+  saveChatHistory();
+  input.value = '';
+  button.disabled = true;
+
+  const waiting = addChatBubble(
+    'assistant',
+    'Connecting to AI...'
+  );
+
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({message})
+    });
+
+    const data = await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error || 'AI error');
+    }
+
+    waiting.textContent = data.reply || 'No reply received.';
+  } catch(error) {
+    waiting.textContent = 'AI connection unavailable. Try again later.';
+  } finally {
+    saveChatHistory();
+    button.disabled = false;
+    input.focus();
+  }
+}
