@@ -4,17 +4,18 @@ const express = require("express");
 const path = require("path");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "change-this-token";
 
+// Main website
 app.get("/", (_req, res) => {
   res.sendFile(path.join(__dirname, "index_with_ai_assistant.html"));
 });
 
-// CloneAI AI chat endpoint
+// CloneAI Gemini AI chat endpoint
 app.post("/api/chat", async (req, res) => {
   try {
     const message = req.body.message;
@@ -25,35 +26,38 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
+    const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
       return res.status(500).json({
-        error: "OpenAI API key is missing from Render."
+        error: "Gemini API key is missing from Render."
       });
     }
 
     const response = await fetch(
-      "https://api.openai.com/v1/chat/completions",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
       {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`
+          "x-goog-api-key": apiKey
         },
         body: JSON.stringify({
-          model: "gpt-4o-mini",
-          messages: [
-            {
-              role: "system",
-              content: "You are CloneAI, a helpful and friendly AI assistant."
-            },
-            {
-              role: "user",
-              content: message
-            }
-          ],
-          max_tokens: 500
+          systemInstruction: {
+            parts: [{
+              text: "You are CloneAI, a helpful, intelligent and friendly AI assistant. Give clear, useful answers."
+            }]
+          },
+          contents: [{
+            role: "user",
+            parts: [{
+              text: message.trim()
+            }]
+          }],
+          generationConfig: {
+            maxOutputTokens: 1000,
+            temperature: 0.7
+          }
         })
       }
     );
@@ -61,27 +65,36 @@ app.post("/api/chat", async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
-      console.error("OpenAI error:", data.error?.message);
+      console.error("Gemini API error:", data.error?.message);
+
       return res.status(502).json({
-        error: data.error?.message || "OpenAI request failed."
+        error: data.error?.message || "Gemini request failed."
       });
     }
 
-    const reply = data.choices?.[0]?.message?.content;
+    const reply = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
 
-    return res.json({
-      reply: reply || "I could not generate a response."
-    });
+    if (!reply) {
+      return res.status(502).json({
+        error: "Gemini did not return a text response."
+      });
+    }
+
+    return res.json({ reply });
 
   } catch (error) {
     console.error("Chat error:", error.message);
+
     return res.status(500).json({
       error: "CloneAI could not process your message."
     });
   }
 });
 
-// Facebook webhook
+// Facebook webhook verification
 app.get("/webhook", (req, res) => {
   const mode = req.query["hub.mode"];
   const token = req.query["hub.verify_token"];
@@ -94,6 +107,7 @@ app.get("/webhook", (req, res) => {
   return res.sendStatus(403);
 });
 
+// Facebook webhook events
 app.post("/webhook", (req, res) => {
   console.log("Webhook event received");
   res.sendStatus(200);
@@ -104,6 +118,7 @@ app.get("/health", (_req, res) => {
   res.json({ ok: true });
 });
 
+// Start server
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+  console.log(`CloneAI server running on port ${PORT}`);
 });
