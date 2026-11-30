@@ -4,14 +4,21 @@ const express = require("express");
 const path = require("path");
 
 const app = express();
+
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const PORT = process.env.PORT || 3000;
 const VERIFY_TOKEN = process.env.VERIFY_TOKEN || "change-this-token";
 
-const GEMINI_MODEL = "gemini-3.8-flash";
-const MAX_ATTEMPTS = 3;
+// Gemini models: primary and backup
+const GEMINI_MODELS = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.8-flash"
+];
+
+const MAX_ATTEMPTS = 2;
+const RETRY_DELAY = 1500;
 
 // Wait before retrying
 function wait(ms) {
@@ -20,37 +27,53 @@ function wait(ms) {
 
 // Main website
 app.get("/", (_req, res) => {
-  res.sendFile(path.join(__dirname, "index_with_ai_assistant.html"));
+  res.sendFile(
+    path.join(__dirname, "index_with_ai_assistant.html")
+  );
 });
 
-// CloneAI Gemini AI chat endpoint
+// CloneAI AI chat endpoint
 app.post("/api/chat", async (req, res) => {
-  try {
-    const message = req.body.message;
+  const message = req.body?.message;
 
-    if (!message || typeof message !== "string" || !message.trim()) {
-      return res.status(400).json({
-        error: "Please enter a message before sending."
-      });
-    }
+  if (
+    !message ||
+    typeof message !== "string" ||
+    !message.trim()
+  ) {
+    return res.status(400).json({
+      error: "Please enter a message before sending."
+    });
+  }
 
-    const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey) {
-      return res.status(500).json({
-        error: "CloneAI setup problem: Gemini API key is missing from Render. Please add GEMINI_API_KEY in your environment variables."
-      });
-    }
+  if (!apiKey) {
+    return res.status(500).json({
+      error: "Gemini API key is missing. Please add GEMINI_API_KEY to Render environment variables."
+    });
+  }
 
-    let lastError = "";
-    let lastStatus = 0;
+  let lastError = "";
+  let lastStatus = 0;
 
-    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+  // Try primary model, then backup model
+  for (const model of GEMINI_MODELS) {
+
+    console.log(`Trying Gemini model: ${model}`);
+
+    for (
+      let attempt = 1;
+      attempt <= MAX_ATTEMPTS;
+      attempt++
+    ) {
       try {
-        console.log(`Gemini request attempt ${attempt} of ${MAX_ATTEMPTS}`);
+        console.log(
+          `${model}: attempt ${attempt} of ${MAX_ATTEMPTS}`
+        );
 
         const response = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
           {
             method: "POST",
             headers: {
@@ -81,20 +104,29 @@ app.post("/api/chat", async (req, res) => {
 
         if (!response.ok) {
           lastStatus = response.status;
-          lastError = data.error?.message || `Gemini returned HTTP ${response.status}.`;
+          lastError =
+            data.error?.message ||
+            `Gemini returned HTTP ${response.status}.`;
 
-          console.error("Gemini API error:", lastError);
+          console.error(
+            `${model} error:`,
+            lastError
+          );
 
           const temporaryError =
             response.status === 408 ||
             response.status === 429 ||
             response.status >= 500;
 
-          if (temporaryError && attempt < MAX_ATTEMPTS) {
-            await wait(attempt * 1500);
+          if (
+            temporaryError &&
+            attempt < MAX_ATTEMPTS
+          ) {
+            await wait(RETRY_DELAY * attempt);
             continue;
           }
 
+          // Try the backup model
           break;
         }
 
@@ -104,55 +136,70 @@ app.post("/api/chat", async (req, res) => {
           .trim();
 
         if (!reply) {
-          lastError = "Gemini responded but did not provide a text answer.";
+          lastError =
+            "Gemini returned an empty response.";
           lastStatus = 502;
           break;
         }
 
-        console.log("Gemini response received successfully.");
-        return res.json({ reply });
+        console.log(
+          `CloneAI response successful using ${model}`
+        );
+
+        return res.json({
+          reply,
+          model
+        });
 
       } catch (error) {
-        lastError = error.message || "Network connection failed.";
+        lastError =
+          error.message || "Network connection failed.";
 
-        console.error(`Attempt ${attempt} failed:`, lastError);
+        lastStatus = 0;
+
+        console.error(
+          `${model} attempt ${attempt} failed:`,
+          lastError
+        );
 
         if (attempt < MAX_ATTEMPTS) {
-          await wait(attempt * 1500);
+          await wait(RETRY_DELAY * attempt);
         }
       }
     }
-
-    console.error("All Gemini attempts failed:", lastError);
-
-    let friendlyError;
-
-    if (lastStatus === 429) {
-      friendlyError =
-        "CloneAI is temporarily receiving too many requests from the AI service. Please wait a minute and try again.";
-    } else if (lastStatus >= 500 || lastStatus === 408) {
-      friendlyError =
-        "The AI service is temporarily unavailable or overloaded. CloneAI tried 3 times but could not get a response. Please try again shortly.";
-    } else if (lastStatus >= 400) {
-      friendlyError =
-        "The AI service rejected the request. Please check your Gemini API key, model access, and API settings.";
-    } else {
-      friendlyError =
-        "CloneAI could not connect to the AI service after 3 attempts. Please check your internet connection and try again.";
-    }
-
-    return res.status(502).json({
-      error: friendlyError,
-      details: lastError
-    });
-
-  } catch (error) {
-    console.error("Chat error:", error.message);
-
-    return res.status(500).json({
-      error: "CloneAI encountered an unexpected server problem. Please try again."
-    });
   }
+
+  console.error(
+    "All Gemini models failed:",
+    lastError
+  );
+
+  let friendlyError;
+
+  if (lastStatus === 429) {
+    friendlyError =
+      "CloneAI is temporarily receiving too many requests. Both AI models were tried. Please wait a minute and try again.";
+
+  } else if (
+    lastStatus === 408 ||
+    lastStatus >= 500
+  ) {
+    friendlyError =
+      "The AI service is temporarily unavailable. CloneAI tried its primary and backup models. Please try again shortly.";
+
+  } else if (lastStatus >= 400) {
+    friendlyError =
+      "The AI service rejected the request. Please check your API key, model access and Google AI Studio settings.";
+
+  } else {
+    friendlyError =
+      "CloneAI could not connect to the AI service after several attempts. Please check the server connection and try again.";
+  }
+
+  return res.status(502).json({
+    error: friendlyError,
+    details: lastError
+  });
 });
 
 // Facebook webhook verification
@@ -161,7 +208,10 @@ app.get("/webhook", (req, res) => {
   const token = req.query["hub.verify_token"];
   const challenge = req.query["hub.challenge"];
 
-  if (mode === "subscribe" && token === VERIFY_TOKEN) {
+  if (
+    mode === "subscribe" &&
+    token === VERIFY_TOKEN
+  ) {
     return res.status(200).send(challenge);
   }
 
@@ -176,10 +226,15 @@ app.post("/webhook", (req, res) => {
 
 // Health check
 app.get("/health", (_req, res) => {
-  res.json({ ok: true });
+  res.json({
+    ok: true,
+    service: "CloneAI"
+  });
 });
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`CloneAI server running on port ${PORT}`);
+  console.log(
+    `CloneAI server running on port ${PORT}`
+  );
 });
