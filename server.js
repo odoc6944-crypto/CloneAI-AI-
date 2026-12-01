@@ -4,8 +4,8 @@ const express = require("express");
 const path = require("path");
 
 const app = express();
-app.disable("x-powered-by");
 
+app.disable("x-powered-by");
 app.use(express.json({ limit: "20mb" }));
 
 const PORT = process.env.PORT || 3000;
@@ -13,13 +13,14 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const MODELS = [
   "gemini-3.8-flash",
-  "gemini-3.7-flash",
-  "gemini-2.5-flash"
+  "gemini-3.5-flash-lite"
 ];
 
-// Serve the HTML file from the repository root.
+// Serve your existing HTML and website files
+app.use(express.static(__dirname));
+
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "index_with_ai_assistant.html"));
+  res.sendFile(path.join(__dirname, "index.html"));
 });
 
 // Health check
@@ -30,13 +31,15 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Convert browser data URL into Gemini inline image/PDF data.
+// Convert uploaded image or PDF
 function convertFile(file) {
   if (!file || typeof file.data !== "string") {
     throw new Error("Invalid attachment.");
   }
 
-  const match = file.data.match(/^data:([^;]+);base64,([\s\S]+)$/);
+  const match = file.data.match(
+    /^data:([^;]+);base64,([\s\S]+)$/
+  );
 
   if (!match) {
     throw new Error("Invalid attachment format.");
@@ -45,8 +48,16 @@ function convertFile(file) {
   const mimeType = match[1];
   const data = match[2];
 
-  if (!["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"].includes(mimeType)) {
-    throw new Error("Unsupported attachment type: " + mimeType);
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "application/pdf"
+  ];
+
+  if (!allowed.includes(mimeType)) {
+    throw new Error("Unsupported attachment: " + mimeType);
   }
 
   return {
@@ -57,8 +68,11 @@ function convertFile(file) {
   };
 }
 
+// Extract Gemini response
 function extractReply(result) {
-  const parts = result?.candidates?.[0]?.content?.parts || [];
+  const parts =
+    result?.candidates?.[0]?.content?.parts || [];
+
   return parts
     .filter(part => typeof part.text === "string")
     .map(part => part.text)
@@ -66,78 +80,97 @@ function extractReply(result) {
     .trim();
 }
 
-// Main CloneAI chat endpoint
+// Main CloneAI chat API
 app.post("/api/chat", async (req, res) => {
   try {
     if (!GEMINI_API_KEY) {
       return res.status(500).json({
-        error: "Gemini API key is missing. Add GEMINI_API_KEY to your environment variables."
+        error: "GEMINI_API_KEY is missing in Render Environment."
       });
     }
 
-    const message = typeof req.body.message === "string"
-      ? req.body.message.trim()
-      : "";
+    const message =
+      typeof req.body.message === "string"
+        ? req.body.message.trim()
+        : "";
 
     const history = Array.isArray(req.body.history)
       ? req.body.history.slice(-20)
       : [];
 
-    const memory = typeof req.body.memory === "string"
-      ? req.body.memory.slice(0, 5000)
-      : "";
+    const memory =
+      typeof req.body.memory === "string"
+        ? req.body.memory.slice(0, 5000)
+        : "";
 
     const files = Array.isArray(req.body.files)
       ? req.body.files.slice(0, 3)
       : [];
 
     if (!message && files.length === 0) {
-      return res.status(400).json({ error: "Please enter a message." });
-    }
-
-    const parts = [];
-
-    if (memory) {
-      parts.push({
-        text: "Useful saved information about this conversation:\n" + memory
+      return res.status(400).json({
+        error: "Please enter a message."
       });
     }
 
-    parts.push({
-      text: "You are CloneAI, a helpful, intelligent, friendly AI assistant. Give clear, accurate and useful answers. Do not pretend to have performed actions you have not performed."
-    });
-
+    // Prepare conversation history
     const contents = [];
 
     for (const item of history) {
-      if (!item || typeof item.text !== "string") continue;
+      if (!item || typeof item.text !== "string") {
+        continue;
+      }
 
-      const role = item.role === "assistant" ? "model" : "user";
+      const role =
+        item.role === "assistant" ? "model" : "user";
 
       contents.push({
         role,
-        parts: [{ text: item.text.slice(0, 12000) }]
+        parts: [
+          {
+            text: item.text.slice(0, 12000)
+          }
+        ]
       });
     }
 
-    const currentParts = [{ text: message || "Please examine the attached file and describe it." }];
+    // Current message
+    const currentParts = [
+      {
+        text: message ||
+          "Please examine the attached file and describe it."
+      }
+    ];
 
+    // Add uploaded attachments
     for (const file of files) {
       currentParts.push(convertFile(file));
     }
 
     contents.push({
       role: "user",
-      parts: [...parts, ...currentParts]
+      parts: currentParts
     });
 
-    let lastError = null;
+    // AI instructions
+    const systemText =
+      "You are CloneAI, an intelligent, helpful and friendly AI assistant. " +
+      "Answer questions clearly and accurately. " +
+      "Understand conversation context and remember useful information " +
+      "provided in the conversation. " +
+      "Analyze images and PDF attachments when provided. " +
+      "Never pretend to have performed actions you have not performed." +
+      (memory ? "\nUseful conversation memory:\n" + memory : "");
 
+    let lastError = "";
+
+    // Try available Gemini models
     for (const model of MODELS) {
       try {
         const response = await fetch(
           "https://generativelanguage.googleapis.com/v1beta/models/" +
-          model + ":generateContent",
+          model +
+          ":generateContent",
           {
             method: "POST",
             headers: {
@@ -145,6 +178,13 @@ app.post("/api/chat", async (req, res) => {
               "x-goog-api-key": GEMINI_API_KEY
             },
             body: JSON.stringify({
+              systemInstruction: {
+                parts: [
+                  {
+                    text: systemText
+                  }
+                ]
+              },
               contents,
               generationConfig: {
                 temperature: 0.7,
@@ -157,7 +197,17 @@ app.post("/api/chat", async (req, res) => {
         const result = await response.json();
 
         if (!response.ok) {
-          lastError = result?.error?.message || "Gemini request failed.";
+          lastError =
+            result?.error?.message ||
+            "Gemini request failed.";
+
+          console.error(
+            "Gemini model error:",
+            model,
+            response.status,
+            lastError
+          );
+
           continue;
         }
 
@@ -168,29 +218,36 @@ app.post("/api/chat", async (req, res) => {
           continue;
         }
 
+        console.log("CloneAI replied using:", model);
+
         return res.json({
+          success: true,
           reply,
           model
         });
 
       } catch (error) {
         lastError = error.message;
+        console.error("Gemini connection error:", error.message);
       }
     }
 
     return res.status(502).json({
-      error: lastError || "All Gemini models failed. Check your API key and model access."
+      error: lastError ||
+        "All Gemini models failed. Check your API key."
     });
 
   } catch (error) {
-    console.error("CloneAI error:", error);
+    console.error("CloneAI server error:", error);
 
     return res.status(500).json({
-      error: error.message || "Something went wrong on the server."
+      error: error.message ||
+        "Something went wrong on the server."
     });
   }
 });
 
+// Start server
 app.listen(PORT, () => {
-  console.log("CloneAI server running on port " + PORT);
+  console.log("CloneAI running on port " + PORT);
 });
