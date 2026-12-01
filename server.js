@@ -1,3 +1,4 @@
+
 require("dotenv").config();
 
 const express = require("express");
@@ -16,7 +17,9 @@ const MODELS = [
   "gemini-3.5-flash-lite"
 ];
 
-// Serve your existing HTML and website files
+const APP_NAME = "Chat Pro";
+
+// Serve website files
 app.use(express.static(__dirname));
 
 app.get("/", (req, res) => {
@@ -27,7 +30,7 @@ app.get("/", (req, res) => {
 app.get("/api/health", (req, res) => {
   res.json({
     status: "online",
-    app: "CloneAI"
+    app: APP_NAME
   });
 });
 
@@ -80,7 +83,7 @@ function extractReply(result) {
     .trim();
 }
 
-// Main CloneAI chat API
+// Main Chat Pro chat API
 app.post("/api/chat", async (req, res) => {
   try {
     if (!GEMINI_API_KEY) {
@@ -152,9 +155,14 @@ app.post("/api/chat", async (req, res) => {
       parts: currentParts
     });
 
-    // AI instructions
+    // Chat Pro AI identity instructions
     const systemText =
-      "You are CloneAI, an intelligent, helpful and friendly AI assistant. " +
+      "You are Chat Pro, an intelligent, helpful and friendly AI assistant. " +
+      "Your name is Chat Pro. " +
+      "If someone asks who you are, what your name is, or who created this assistant, " +
+      "identify yourself as Chat Pro. " +
+      "Never introduce yourself as CloneAI. " +
+      "Do not call yourself CloneAI, even if older conversation history contains that name. " +
       "Answer questions clearly and accurately. " +
       "Understand conversation context and remember useful information " +
       "provided in the conversation. " +
@@ -218,7 +226,7 @@ app.post("/api/chat", async (req, res) => {
           continue;
         }
 
-        console.log("CloneAI replied using:", model);
+        console.log("Chat Pro replied using:", model);
 
         return res.json({
           success: true,
@@ -238,7 +246,7 @@ app.post("/api/chat", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("CloneAI server error:", error);
+    console.error("Chat Pro server error:", error);
 
     return res.status(500).json({
       error: error.message ||
@@ -249,5 +257,5 @@ app.post("/api/chat", async (req, res) => {
 
 // Start server
 app.listen(PORT, () => {
-  console.log("CloneAI running on port " + PORT);
+  console.log("Chat Pro running on port " + PORT);
 });
