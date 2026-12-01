@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>CloneAI</title>
+<style>
+:root{--bg:#fff;--panel:#fff;--soft:#f7f7f8;--soft2:#ececf1;--text:#202123;--muted:#6b6f76;--border:#e5e5e8;--accent:#2563eb;--accent2:#7c3aed;--user:#f4f4f5;--shadow:0 8px 30px #00000012}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+body.dark{--bg:#101114;--panel:#17181c;--soft:#202127;--soft2:#2a2c33;--text:#f4f4f5;--muted:#a1a1aa;--border:#30323a;--accent:#6595ff;--accent2:#9b78ff;--user:#252832;--shadow:0 8px 30px #00000045}
+button,input,textarea,select{font:inherit}button{cursor:pointer}
+#app{height:100dvh;min-height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.topbar{height:64px;flex:0 0 64px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;border-bottom:1px solid var(--border);background:var(--bg);z-index:5}
+.top-left,.top-right{display:flex;align-items:center;gap:10px}.icon-btn{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--text);font-size:22px;display:grid;place-items:center}.icon-btn:active{background:var(--soft2)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:750;font-size:18px}.logo{width:34px;height:34px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#397cf6);color:white;display:grid;place-items:center;font-weight:900}.top-title{font-size:14px;color:var(--muted);font-weight:600;margin-left:4px}
+#chatScreen{display:flex;flex:1;min-height:0;flex-direction:column;position:relative}.messages{flex:1;min-height:0;overflow-y:auto;padding:22px 16px 24px;scroll-behavior:smooth}
+.message-wrap{width:100%;max-width:790px;margin:0 auto 22px;display:flex;flex-direction:column;gap:6px}.message{font-size:16px;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap}.message.user{align-self:flex-end;max-width:min(86%,620px);background:var(--user);padding:12px 16px;border-radius:22px;color:var(--text)}.message.assistant{align-self:stretch;padding:3px 0;color:var(--text)}
+.message-actions{display:flex;gap:8px;opacity:.75}.message-actions button{border:0;background:transparent;color:var(--muted);padding:5px 7px;border-radius:8px;font-size:12px}
+.welcome{max-width:790px;margin:9vh auto 30px;text-align:center;padding:0 16px}.welcome-logo{width:58px;height:58px;margin:0 auto 18px;border-radius:20px;background:linear-gradient(135deg,#8b5cf6,#397cf6);display:grid;place-items:center;color:white;font-size:28px;font-weight:900}.welcome h1{font-size:28px;margin:0 0 9px}.welcome p{color:var(--muted);margin:0;line-height:1.5}
+.composer-area{flex:0 0 auto;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 18%)}
+.composer{max-width:790px;margin:0 auto;border:1px solid var(--border);border-radius:27px;background:var(--panel);box-shadow:var(--shadow);padding:8px 9px;display:flex;align-items:flex-end;gap:7px}
+.composer textarea{flex:1;min-width:0;max-height:160px;min-height:42px;resize:none;border:0;outline:0;background:transparent;color:var(--text);padding:10px 4px;line-height:1.4}.composer textarea::placeholder{color:var(--muted)}
+.send-btn{width:42px;height:42px;border:0;border-radius:50%;background:var(--accent);color:white;font-size:21px;display:grid;place-items:center}.send-btn:disabled{opacity:.45}
+.attach-wrap{position:relative}.attach-menu{position:absolute;bottom:52px;left:0;width:205px;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:16px;padding:7px;display:none;z-index:8}.attach-menu.open{display:block}.attach-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:11px;border:0;border-radius:10px;background:transparent;color:var(--text);text-align:left}.attach-menu button:active{background:var(--soft)}
+.small-hint{max-width:790px;margin:7px auto 0;text-align:center;font-size:11px;color:var(--muted)}
+.drawer-backdrop{position:fixed;inset:0;background:#0007;z-index:20;display:none}.drawer-backdrop.open{display:block}.drawer{position:absolute;top:0;bottom:0;left:0;width:min(86vw,330px);background:var(--panel);padding:16px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}.drawer-new{width:100%;padding:12px;border:1px solid var(--border);border-radius:13px;background:var(--soft);color:var(--text);text-align:left;font-weight:650}
+.drawer-label{font-size:12px;color:var(--muted);font-weight:700;margin:22px 4px 9px}.history{overflow:auto;display:flex;flex-direction:column;gap:5px;flex:1}.history-row{display:flex;align-items:center;gap:4px}.history-open{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;border:0;border-radius:10px;padding:11px;background:transparent;color:var(--text)}.history-open.selected,.history-open:active{background:var(--soft2)}.history-delete{border:0;background:transparent;color:var(--muted);padding:8px}
+.drawer-foot{border-top:1px solid var(--border);padding-top:10px}.drawer-foot button{width:100%;text-align:left;border:0;border-radius:10px;background:transparent;color:var(--text);padding:12px}.drawer-foot button:active{background:var(--soft)}
+.more-menu{position:absolute;right:12px;top:56px;z-index:10;display:none;background:var(--panel);border:1px solid var(--border);box-shadow:var(--shadow);border-radius:14px;padding:6px;min-width:180px}.more-menu.open{display:block}.more-menu button{display:block;width:100%;border:0;background:transparent;color:var(--text);padding:11px;text-align:left;border-radius:9px}.more-menu button:active{background:var(--soft)}
+#otherPages{display:none;flex:1;overflow:auto;padding:22px 16px 40px}.page-card{max-width:700px;margin:0 auto;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px}.page-card h2{margin:0 0 8px}.page-card p{color:var(--muted);line-height:1.5}
+.field{display:block;margin:14px 0;color:var(--muted);font-size:13px}.field input,.field textarea,.field select{display:block;width:100%;margin-top:7px;padding:12px;border-radius:11px;border:1px solid var(--border);background:var(--soft);color:var(--text)}
+.primary{border:0;border-radius:12px;padding:11px 16px;background:var(--accent);color:white;font-weight:700}.secondary{border:1px solid var(--border);border-radius:12px;padding:10px 14px;background:var(--soft);color:var(--text)}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}.file-chip{max-width:790px;margin:0 auto 8px;color:var(--muted);font-size:12px}.file-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:7px}.file-item{display:flex;align-items:center;gap:7px;background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:7px 9px;max-width:100%}.file-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}.file-item button{border:0;background:transparent;color:var(--muted);font-size:18px;padding:0 3px}
+.hidden{display:none!important}@media(min-width:800px){.messages{padding-left:28px;padding-right:28px}.composer-area{padding-left:24px;padding-right:24px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+  <div class="top-left">
+    <button class="icon-btn" aria-label="Open chat history" onclick="toggleDrawer()">☰</button>
+    <div class="brand"><div class="logo">C</div><span>CloneAI</span></div>
+    <span class="top-title" id="topTitle">AI Assistant</span>
+  </div>
+  <div class="top-right">
+    <button class="icon-btn" aria-label="New chat" title="New chat" onclick="newChat()">▱</button>
+    <button class="icon-btn" aria-label="More options" title="More options" onclick="toggleMore()">⋮</button>
+  </div>
+  <div class="more-menu" id="moreMenu">
+    <button onclick="toggleTheme()">☼ Switch theme</button><button onclick="openPage('settings')">⚙ Settings</button>
+    <button onclick="openPage('avatar')">🙂 Avatar setup</button><button onclick="openPage('studio')">🎬 Video studio</button><button onclick="openPage('about')">ⓘ About CloneAI</button>
+  </div>
+</header>
+<section id="chatScreen">
+  <div id="messages" class="messages"><div class="welcome" id="welcome"><div class="welcome-logo">C</div><h1>What can I help with?</h1><p>Ask CloneAI anything. Start a conversation below.</p></div></div>
+  <div class="composer-area">
+    <div id="fileChip" class="file-chip hidden"><strong>Attachments</strong><div id="fileList" class="file-list"></div></div>
+    <form class="composer" id="chatForm">
+      <div class="attach-wrap">
+        <button class="icon-btn" type="button" aria-label="Attach files" onclick="toggleAttach()">＋</button>
+        <div class="attach-menu" id="attachMenu">
+          <button type="button" onclick="chooseFile(false)">🖼️ Photos and files</button>
+          <button type="button" onclick="chooseFile(true)">📷 Take a photo</button>
+        </div>
+      </div>
+      <textarea id="chatInput" rows="1" maxlength="4000" placeholder="Message CloneAI..." aria-label="Message CloneAI"></textarea>
+      <button class="icon-btn" type="button" title="Voice typing" aria-label="Voice typing" onclick="startVoice()">🎙</button>
+      <button class="send-btn" id="sendButton" type="submit" aria-label="Send message">↑</button>
+    </form>
+    <div class="small-hint">CloneAI can make mistakes. Check important information.</div>
+  </div>
+  <input id="fileInput" class="hidden" type="file" accept="image/*,.pdf" multiple>
+  <input id="cameraInput" class="hidden" type="file" accept="image/*" capture="environment">
+</section>
+<section id="otherPages"><div class="page-card" id="pageContent"></div></section>
+</div>
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="if(event.target===this)toggleDrawer()">
+  <aside class="drawer">
+    <div class="drawer-head"><strong>CloneAI</strong><button class="icon-btn" onclick="toggleDrawer()">×</button></div>
+    <button class="drawer-new" onclick="newChat();toggleDrawer()">＋ New chat</button>
+    <div class="drawer-label">Recent conversations</div><div class="history" id="historyList"></div>
+    <div class="drawer-foot"><button onclick="openPage('settings');toggleDrawer()">⚙ Settings</button><button onclick="toggleTheme()">☼ Appearance: switch theme</button></div>
+  </aside>
+</div>
+<script>
+"use strict";
+
+const CHAT_STORAGE_KEY="cloneai_conversations_v1";
+const MEMORY_STORAGE_KEY="cloneai_memory_v1";
+const MAX_FILES=3,MAX_FILE_SIZE=5*1024*1024,MAX_TOTAL_SIZE=10*1024*1024;
+let conversations=[],activeConversationId=null,chatBusy=false,selectedFiles=[],currentPage="chat";
+
+function readStorage(key,fallback){try{const v=localStorage.getItem(key);return v?JSON.parse(v):fallback}catch(e){return fallback}}
+function writeStorage(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch(e){return false}}
+function makeId(){return "chat_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)}
+function getActiveConversation(){return conversations.find(c=>c.id===activeConversationId)||null}
+function loadAppData(){const saved=readStorage(CHAT_STORAGE_KEY,[]);conversations=Array.isArray(saved)?saved.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages)):[];conversations.sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));activeConversationId=conversations[0]?.id||null;renderHistory();renderChat()}
+function saveConversations(){return writeStorage(CHAT_STORAGE_KEY,conversations)}
+function createConversation(firstMessage){const c={id:makeId(),title:(firstMessage||"New chat").slice(0,45),createdAt:Date.now(),updatedAt:Date.now(),messages:[]};conversations.unshift(c);activeConversationId=c.id;return c}
+function toggleDrawer(){document.getElementById("drawerBackdrop").classList.toggle("open")}
+function toggleMore(){document.getElementById("moreMenu").classList.toggle("open")}
+function toggleAttach(){document.getElementById("attachMenu").classList.toggle("open")}
+function chooseFile(camera=false){document.getElementById("attachMenu").classList.remove("open");const input=document.getElementById(camera?"cameraInput":"fileInput");input.value="";input.click()}
+function updateFileDisplay(){const chip=document.getElementById("fileChip"),list=document.getElementById("fileList");list.innerHTML="";if(!selectedFiles.length){chip.classList.add("hidden");return}chip.classList.remove("hidden");selectedFiles.forEach((file,index)=>{const item=document.createElement("div");item.className="file-item";const name=document.createElement("span");name.textContent=(file.type.startsWith("image/")?"🖼️ ":"📄 ")+file.name;const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remove attachment";remove.onclick=()=>removeFile(index);item.append(name,remove);list.appendChild(item)})}
+function addFiles(fileList){for(const file of Array.from(fileList||[])){const imageOK=["image/jpeg","image/png","image/webp","image/gif"].includes(file.type);const pdfOK=file.type==="application/pdf"||file.name.toLowerCase().endsWith(".pdf");if(!imageOK&&!pdfOK){alert("Choose a JPG, PNG, WEBP, GIF image or PDF: "+file.name);continue}if(file.size>MAX_FILE_SIZE){alert(file.name+" is larger than 5 MB.");continue}if(selectedFiles.length>=MAX_FILES){alert("You can attach up to 3 files per message.");break}const total=selectedFiles.reduce((sum,f)=>sum+f.size,0)+file.size;if(total>MAX_TOTAL_SIZE){alert("Total attachments must not exceed 10 MB.");break}selectedFiles.push(file)}updateFileDisplay()}
+function removeFile(index){selectedFiles.splice(index,1);updateFileDisplay()}
+document.getElementById("fileInput").addEventListener("change",e=>addFiles(e.target.files));
+document.getElementById("cameraInput").addEventListener("change",e=>addFiles(e.target.files));
+function newChat(){if(chatBusy)return;activeConversationId=null;selectedFiles=[];updateFileDisplay();if(currentPage!=="chat")showChat();renderHistory();renderChat();document.getElementById("chatInput").focus()}
+function openConversation(id){if(chatBusy)return;activeConversationId=id;showChat();renderHistory();renderChat();document.getElementById("drawerBackdrop").classList.remove("open")}
+function deleteConversation(id){if(chatBusy)return;if(!confirm("Delete this conversation from this browser?"))return;conversations=conversations.filter(c=>c.id!==id);if(activeConversationId===id)activeConversationId=conversations[0]?.id||null;saveConversations();renderHistory();renderChat()}
+function renderHistory(){const list=document.getElementById("historyList");list.innerHTML="";if(!conversations.length){const empty=document.createElement("div");empty.className="note";empty.textContent="Your saved conversations will appear here.";list.appendChild(empty);return}conversations.forEach(c=>{const row=document.createElement("div");row.className="history-row";const open=document.createElement("button");open.className="history-open"+(c.id===activeConversationId?" selected":"");open.textContent=c.title||"New chat";open.onclick=()=>openConversation(c.id);const del=document.createElement("button");del.className="history-delete";del.textContent="×";del.title="Delete chat";del.onclick=()=>deleteConversation(c.id);row.append(open,del);list.appendChild(row)})}
+function addMessage(role,text){const container=document.getElementById("messages"),welcome=document.getElementById("welcome");if(welcome)welcome.remove();const wrap=document.createElement("div");wrap.className="message-wrap";const bubble=document.createElement("div");bubble.className="message "+role;bubble.textContent=text;wrap.appendChild(bubble);if(role==="assistant"){const actions=document.createElement("div");actions.className="message-actions";const copy=document.createElement("button");copy.textContent="Copy";copy.onclick=()=>{if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>alert("Copied.")).catch(()=>alert("Copy failed."));else alert("Copy is not available in this browser.")};actions.appendChild(copy);wrap.appendChild(actions)}container.appendChild(wrap);container.scrollTop=container.scrollHeight;return bubble}
+function renderChat(){const container=document.getElementById("messages");container.innerHTML="";const c=getActiveConversation();if(!c||!c.messages.length){const welcome=document.createElement("div");welcome.className="welcome";welcome.id="welcome";welcome.innerHTML='<div class="welcome-logo">C</div><h1>What can I help with?</h1><p>Ask CloneAI anything. Start a conversation below.</p>';container.appendChild(welcome);return}c.messages.forEach(m=>addMessage(m.role,m.text))}
+function showChat(){currentPage="chat";document.getElementById("chatScreen").style.display="flex";document.getElementById("otherPages").style.display="none";document.getElementById("topTitle").textContent="AI Assistant";document.getElementById("moreMenu").classList.remove("open")}
+function openPage(page){currentPage=page;document.getElementById("chatScreen").style.display="none";document.getElementById("otherPages").style.display="block";document.getElementById("moreMenu").classList.remove("open");const box=document.getElementById("pageContent"),memory=readStorage(MEMORY_STORAGE_KEY,"");if(page==="settings"){box.innerHTML='<h2>Settings</h2><p>Choose how CloneAI looks and manage your local AI memory.</p><button class="secondary" onclick="toggleTheme()">Switch light / dark theme</button><label class="field">Saved AI memory<textarea id="memoryInput" rows="5" placeholder="Information CloneAI should remember..."></textarea></label><button class="primary" onclick="saveMemory()">Save memory</button><button class="secondary" style="margin-left:7px" onclick="clearMemory()">Clear memory</button><p class="note">Chat history and memory are saved in this browser only. Account sign-in and cloud sync are not connected yet.</p>';document.getElementById("memoryInput").value=typeof memory==="string"?memory:""}else if(page==="avatar"){box.innerHTML='<h2>AI Avatar setup</h2><p>This is a local prototype setup. Real face or voice cloning is not connected.</p><label class="field">Avatar name<input id="avatarName" placeholder="My digital avatar"></label><label class="field">Your photo<input id="avatarPhoto" type="file" accept="image/*"></label><label class="field"><input id="avatarConsent" type="checkbox"> I own this image or have explicit permission to use it.</label><button class="primary" onclick="saveAvatar()">Save setup</button><p id="avatarStatus" class="note"></p>'}else if(page==="studio"){box.innerHTML='<h2>Video Studio</h2><p>Prepare a script for a future talking-avatar video. Video rendering is not connected yet.</p><label class="field">Video title<input id="videoTitle" placeholder="My introduction"></label><label class="field">Script<textarea id="videoScript" rows="6" placeholder="Write what the avatar should say..."></textarea></label><button class="primary" onclick="makeDraft()">Create script draft</button><p id="draftStatus" class="note"></p>'}else{box.innerHTML='<h2>About CloneAI</h2><p>CloneAI is your AI assistant prototype, powered by your connected Gemini backend.</p><p class="note">Image and PDF analysis work when the server supports attachments. Web search, image generation, cloud accounts and live voice conversations require additional integrations.</p><button class="primary" onclick="showChat()">Back to chat</button>'}document.getElementById("topTitle").textContent=page==="settings"?"Settings":page==="avatar"?"Avatar":page==="studio"?"Video Studio":"About"}
+function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("cloneai_theme",document.body.classList.contains("dark")?"dark":"light")}
+function saveMemory(){const el=document.getElementById("memoryInput");if(!el)return;alert(writeStorage(MEMORY_STORAGE_KEY,el.value.trim())?"CloneAI memory saved in this browser.":"Could not save memory.")}
+function clearMemory(){if(!confirm("Clear saved CloneAI memory?"))return;localStorage.removeItem(MEMORY_STORAGE_KEY);const el=document.getElementById("memoryInput");if(el)el.value=""}
+function getSavedMemory(){const m=readStorage(MEMORY_STORAGE_KEY,"");return typeof m==="string"?m:""}
+function fileToDataURL(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("Could not read "+file.name));reader.readAsDataURL(file)})}
+async function sendChat(event){
+  event.preventDefault();
+  if(chatBusy)return;
+
+  const input=document.getElementById("chatInput");
+  const button=document.getElementById("sendButton");
+  const message=input.value.trim();
+  const filesToSend=[...selectedFiles];
+
+  if(!message&&!filesToSend.length)return;
+
+  const displayText=message||(filesToSend.length?"Please examine the attached file(s).":"");
+  if(!getActiveConversation())createConversation(displayText);
+
+  const c=getActiveConversation();
+  const userText=displayText+(filesToSend.length?"\nAttachments: "+filesToSend.map(f=>f.name).join(", "):"");
+  saveMessage("user",userText);
+  addMessage("user",displayText+(filesToSend.length?"\n📎 "+filesToSend.map(f=>f.name).join(", "):""));
+
+  input.value="";
+  input.style.height="42px";
+  selectedFiles=[];
+  updateFileDisplay();
+
+  chatBusy=true;
+  button.disabled=true;
+  const waiting=addMessage("assistant","CloneAI is preparing your message...");
+
+  // The current user message is already saved; send only earlier turns as history.
+  const history=c.messages.slice(0,-1).slice(-20).map(m=>({role:m.role,text:m.text}));
+
+  try{
+    const files=await Promise.all(filesToSend.map(async file=>({
+      mimeType:file.type||"application/pdf",
+      data:await fileToDataURL(file)
+    })));
+
+    waiting.textContent="CloneAI is thinking...";
+
+    const response=await fetch("/api/chat",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        message:displayText,
+        history,
+        memory:getSavedMemory(),
+        files
+      })
+    });
+
+    let data={};
+    try{data=await response.json()}
+    catch(_error){throw new Error("The server returned an unreadable response. Check that the server is running.")}
+
+    if(!response.ok)throw new Error(data.error||"AI server error: HTTP "+response.status);
+
+    const reply=typeof data.reply==="string"&&data.reply.trim()
+      ?data.reply.trim()
+      :"The AI did not return a message.";
+
+    waiting.textContent=reply;
+    saveMessage("assistant",reply);
+  }catch(error){
+    waiting.textContent="CloneAI connection error: "+error.message;
+    console.error("CloneAI chat error",error);
+  }finally{
+    chatBusy=false;
+    button.disabled=false;
+    input.focus();
+    document.getElementById("messages").scrollTop=document.getElementById("messages").scrollHeight;
+    renderHistory();
+  }
+}
+
+document.getElementById("chatForm").addEventListener("submit",sendChat);
+const chatInput=document.getElementById("chatInput");
+chatInput.addEventListener("input",()=>{chatInput.style.height="42px";chatInput.style.height=Math.min(chatInput.scrollHeight,160)+"px"});
+chatInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();document.getElementById("chatForm").requestSubmit()}});
+function startVoice(){const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SpeechRecognition){alert("Voice typing is not supported by this browser. Try Chrome.");return}const recognition=new SpeechRecognition();recognition.lang="en-NG";recognition.interimResults=false;recognition.onresult=e=>{chatInput.value+=(chatInput.value?" ":"")+e.results[0][0].transcript;chatInput.dispatchEvent(new Event("input"))};recognition.onerror=()=>alert("Voice typing could not start. Check microphone permission.");recognition.start()}
+function saveAvatar(){const name=document.getElementById("avatarName")?.value.trim(),photo=document.getElementById("avatarPhoto")?.files[0],consent=document.getElementById("avatarConsent")?.checked;document.getElementById("avatarStatus").textContent=!name?"Enter an avatar name.":!photo?"Choose a photo.":!consent?"Confirm you have permission to use the image.":"Avatar setup saved locally. Real avatar generation is not connected yet."}
+function makeDraft(){const script=document.getElementById("videoScript")?.value.trim();document.getElementById("draftStatus").textContent=script?"Script draft prepared. Video rendering is not connected yet.":"Please write a script first."}
+document.addEventListener("click",e=>{const menu=document.getElementById("moreMenu");if(!e.target.closest(".top-right")&&!e.target.closest(".more-menu"))menu.classList.remove("open");if(!e.target.closest(".attach-wrap"))document.getElementById("attachMenu").classList.remove("open")});
+const savedTheme=localStorage.getItem("cloneai_theme");if(savedTheme==="dark")document.body.classList.add("dark");
+loadAppData();
+</script>
+</body>
+</html>
